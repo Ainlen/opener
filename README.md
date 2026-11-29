@@ -5,7 +5,7 @@ A mobile-friendly workout and meal tracker that runs entirely in the browser.
 - **Personal plan** – answer a few questions and get a weekly workout split matched to your goal, experience, schedule and equipment. Edit, swap or add exercises.
 - **Workout logging** – log sets, reps and weight with a rest timer, "last time" numbers and suggestions for when to add weight.
 - **Meals** – calorie and macro targets, daily recommended meals scaled to your target (any / pescatarian / vegetarian / vegan), a food log and a water tracker. Search built-in staples and the [Open Food Facts](https://world.openfoodfacts.org) product database, or type a barcode number.
-- **Game layer** – earn XP for workouts, sets, weigh-ins and daily quests; level up through ranks E to S, grow five ability stats and unlock achievements. All of it is calculated from your logs.
+- **Game layer** – earn XP for workouts, sets, weigh-ins and daily quests; fight a weekly boss whose health drops with every set; get a grade for each workout; level up through ranks E to S, grow five ability stats and unlock achievements. All of it is calculated from your logs.
 - **Progress** – body-weight trend, workouts per week, personal bests and full history.
 
 Data is stored in the browser (`localStorage`) on the device. Optional accounts (below) back it up and sync it across devices.

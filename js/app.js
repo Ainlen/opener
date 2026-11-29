@@ -202,6 +202,11 @@ function meter(label, value, target, unit, cls = '') {
   return `<div class="meter ${cls}"><div class="meter-top"><span><i class="dot"></i>${label}</span><span><b>${Math.round(value)}</b> / ${target} ${unit}</span></div>
     <div class="track" role="progressbar" aria-label="${label}" aria-valuenow="${Math.round(value)}" aria-valuemin="0" aria-valuemax="${target}"><div class="fill" style="width:${pct}%"></div></div></div>`;
 }
+function macroRow(e, t) {
+  return `<div class="macro-row">${[['Protein', e.p, t.protein, 'm-p'], ['Carbs', e.c, t.carbs, 'm-c'], ['Fat', e.f, t.fat, 'm-f']].map(([label, v, goal, cls]) =>
+    `<div class="meter ${cls}"><span class="small muted"><i class="dot"></i>${label}</span><b>${Math.round(v)}<span class="muted"> / ${goal} g</span></b>
+      <div class="track" role="progressbar" aria-label="${label}" aria-valuenow="${Math.round(v)}" aria-valuemin="0" aria-valuemax="${goal}"><div class="fill" style="width:${clamp((v / goal) * 100, 0, 100)}%"></div></div></div>`).join('')}</div>`;
+}
 const options = (opts, val) => opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${l}</option>`).join('');
 
 /* ---------- profile / setup ---------- */
@@ -292,59 +297,16 @@ function setupView() {
 }
 
 views.today = () => {
-  const p = S.profile, d = today(), t = targets(), e = eaten(d);
-  const hour = new Date().getHours();
-  const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const doneToday = S.workouts.filter(w => w.date === d);
-  const planned = S.plan.days.filter(x => x.weekday === dow(d) && !doneToday.some(w => w.dayId === x.id));
-  let workoutCard;
-  if (S.active) {
-    workoutCard = `<div class="card accent"><div class="eyebrow">In progress</div><h2>${esc(S.active.name)}</h2>
-      <a class="btn primary block" href="#train">Resume workout</a></div>`;
-  } else if (planned.length) {
-    const day = planned[0];
-    workoutCard = `<div class="card accent"><div class="eyebrow">Today's workout</div><h2>${esc(day.name)}</h2>
-      <p class="muted">${day.exercises.length} exercises · about ${Math.round(day.exercises.reduce((a, x) => a + x.sets * (x.rest + 40), 0) / 60 + 5)} min</p>
-      <ul class="plain">${day.exercises.map(x => `<li><span>${esc(EX[x.exId].name)}</span><span class="muted">${x.sets} × ${x.reps}${EX[x.exId].timed ? 's' : ''}</span></li>`).join('')}</ul>
-      <button class="btn primary block" data-action="start" data-id="${day.id}">Start workout</button></div>`;
-  } else if (doneToday.length) {
-    workoutCard = `<div class="card"><div class="eyebrow">Today's workout</div><h2>Done ✓ ${esc(doneToday[0].name)}</h2>
-      <p class="muted">Nice work. Refuel with a protein-rich meal and get a good night's sleep.</p></div>`;
-  } else {
-    const next = [1, 2, 3, 4, 5, 6].map(i => (dow(d) + i) % 7).map(wd => S.plan.days.find(x => x.weekday === wd)).find(Boolean);
-    workoutCard = `<div class="card"><div class="eyebrow">Today</div><h2>Rest day</h2>
-      <p class="muted">${REST_TIPS[parseDate(d).getDate() % REST_TIPS.length]}${next ? ` Next up: <b>${esc(next.name)}</b> on ${DAYS_LONG[next.weekday]}.` : ''}</p>
-      <a class="btn block" href="#train">Train anyway</a></div>`;
-  }
-  const ws = weekStart(d);
-  const week = DAYS.map((name, i) => {
-    const date = addDays(ws, i);
-    const done = S.workouts.some(w => w.date === date);
-    const plan = S.plan.days.some(x => x.weekday === i);
-    return `<div class="wd ${done ? 'done' : plan ? 'plan' : ''} ${date === d ? 'now' : ''}" title="${done ? 'Workout done' : plan ? 'Workout planned' : 'Rest'}"><span>${name[0]}</span><i>${done ? '✓' : ''}</i></div>`;
-  }).join('');
-  const glasses = S.water[d] || 0, goal = waterGoal();
-  const lastW = S.weights[S.weights.length - 1];
-  const left = t.kcal - e.kcal;
-  return `<header class="page-head"><h1>${hello}${p.name ? ', ' + esc(p.name) : ''}</h1><p class="muted">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p></header>
-  ${statusCard()}
+  const d = today(), t = targets(), e = eaten(d), left = t.kcal - e.kcal;
+  return `${statusCard()}
   <div class="grid">
-    ${workoutCard}
     ${questCard()}
-    <div class="card"><div class="card-head"><h3>This week</h3><span class="muted">${workoutsThisWeek()} of ${S.plan.days.length} workouts</span></div>
-      <div class="week">${week}</div>
-      <p class="legend"><span><i class="key done"></i>Done</span><span><i class="key plan"></i>Planned</span><span><i class="key"></i>Rest</span></p></div>
-    <div class="card"><div class="card-head"><h3>Nutrition</h3><a href="#meals">Meals →</a></div>
+    ${bossCard()}
+    <div class="card"><div class="card-head"><h3>Fuel</h3><a href="#meals">Log food →</a></div>
       <div class="big"><b>${Math.abs(Math.round(left))}</b> kcal ${left >= 0 ? 'left today' : 'over target'}</div>
-      ${meter('Calories', e.kcal, t.kcal, 'kcal')}
-      ${meter('Protein', e.p, t.protein, 'g', 'm-p')}${meter('Carbs', e.c, t.carbs, 'g', 'm-c')}${meter('Fat', e.f, t.fat, 'g', 'm-f')}</div>
-    <div class="card"><div class="card-head"><h3>Water</h3><span class="muted">${glasses} of ${goal} glasses</span></div>
-      <div class="glasses" aria-hidden="true">${Array.from({ length: Math.max(goal, glasses) }, (_, i) => `<i class="${i < glasses ? 'full' : ''}"></i>`).join('')}</div>
-      <div class="row"><button class="btn" data-action="water" data-n="-1" aria-label="Remove a glass">−</button><button class="btn primary grow" data-action="water" data-n="1">+ Add a glass (250 ml)</button></div></div>
-    <div class="card"><div class="card-head"><h3>Body weight</h3><span class="muted">${lastW ? `${toDisp(lastW.kg)} ${wUnit()} · ${shortDate(lastW.date)}` : ''}</span></div>
-      <form class="row" data-form="weight"><input name="w" type="number" inputmode="decimal" step="0.1" placeholder="Today's weight (${wUnit()})" aria-label="Today's weight" required><button class="btn primary">Log</button></form></div>
-    <div class="card tipcard"><div class="eyebrow">Tip of the day</div><p>${TIPS[parseDate(d).getDate() % TIPS.length]}</p></div>
-  </div>`;
+      ${meter('Calories', e.kcal, t.kcal, 'kcal')}${macroRow(e, t)}</div>
+  </div>
+  <p class="sysmsg"><b>System:</b> ${TIPS[parseDate(d).getDate() % TIPS.length]}</p>`;
 };
 
 /* --- train --- */
@@ -378,13 +340,14 @@ function planView() {
       </div>` : '';
     return `<div class="card"><div class="card-head"><div><div class="eyebrow">${day.weekday != null ? DAYS_LONG[day.weekday] : 'Any day'}</div><h2>${esc(day.name)}</h2></div>
         <button class="btn sm" data-action="editDay" data-id="${day.id}">${editing ? 'Done' : 'Edit'}</button></div>
-      <ul class="plain exlist">${rows || '<li class="muted">No exercises yet. Tap Edit to add some.</li>'}</ul>${editTools}
-      ${editing ? '' : `<button class="btn primary block" data-action="start" data-id="${day.id}" ${day.exercises.length ? '' : 'disabled'}>Start workout</button>`}</div>`;
+      ${editing ? `<ul class="plain exlist">${rows || '<li class="muted">No exercises yet. Add one below.</li>'}</ul>${editTools}`
+        : `<button class="btn primary block" data-action="start" data-id="${day.id}" ${day.exercises.length ? '' : 'disabled'}>Start workout</button>
+      <details class="fold"><summary class="muted small">${day.exercises.length} exercises · about ${Math.round(day.exercises.reduce((a, x) => a + x.sets * (x.rest + 40), 0) / 60 + 5)} min</summary><ul class="plain exlist">${rows}</ul></details>`}</div>`;
   }).join('');
-  return `<p class="muted intro">Recommended for you: <b>${esc(S.plan.name)}</b> · ${GOALS[p.goal].toLowerCase()} · ${p.experience}. Tap an exercise for how to do it.</p>
+  return `<p class="muted intro">Your plan: <b>${esc(S.plan.name)}</b>. Open a workout to see its exercises.</p>
     <div class="grid">${days}</div>
-    <div class="card note"><p>${cardioAdvice()}</p></div>
-    <div class="row wrap"><button class="btn" data-action="startEmpty">Start an empty workout</button><button class="btn" data-action="regen">Rebuild recommended plan</button></div>`;
+    <details class="fold card note"><summary class="muted small">Cardio advice and more options</summary><p>${cardioAdvice()}</p>
+    <div class="row wrap"><button class="btn sm" data-action="startEmpty">Start an empty workout</button><button class="btn sm" data-action="regen">Rebuild recommended plan</button></div></details>`;
 }
 
 function libraryView() {
@@ -430,7 +393,7 @@ function sessionView() {
 
 function summaryView() {
   const s = ui.summary;
-  return `<section class="summary card accent"><div class="eyebrow">Quest cleared</div><h1>Workout complete</h1><p class="muted">${esc(s.name)}</p>
+  return `<section class="summary card accent">${gradeStamp(s)}<div class="eyebrow">Quest cleared ${kana('クエストクリア')}</div><h1>Workout complete</h1><p class="muted">${esc(s.name)}</p>
     <div class="tiles"><div class="tile gain"><b>+${s.xp}</b><span>XP earned</span></div><div class="tile"><b>${fmtDur(s.dur)}</b><span>Time</span></div><div class="tile"><b>${s.sets}</b><span>Sets</span></div><div class="tile"><b>${Math.round(s.volume).toLocaleString()}</b><span>${wUnit()} lifted</span></div></div>
     ${s.prs.length ? `<p><b>New personal bests:</b> ${s.prs.map(esc).join(', ')}</p>` : ''}
     <p class="muted">Have a meal with protein and carbs within a couple of hours to finish today's quest.</p>
@@ -442,26 +405,25 @@ views.meals = () => {
   const d = ui.mealDate || today(), t = targets(), e = eaten(d), plan = mealPlan(d), log = S.foodLog[d] || [];
   const slotName = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack', snack2: 'Snack 2' };
   const planned = plan.reduce((a, x) => ({ kcal: a.kcal + x.kcal, p: a.p + x.p }), { kcal: 0, p: 0 });
-  const cards = plan.map(x => {
+  const rows = plan.map(x => {
     const logged = log.some(l => l.slot === x.slot);
-    return `<div class="card meal ${logged ? 'logged' : ''}"><div class="eyebrow">${slotName[x.slot]}</div><h3>${esc(x.meal.name)}</h3>
-      <p class="macros"><b>${x.kcal} kcal</b> · P ${x.p} g · C ${x.c} g · F ${x.f} g${x.mult !== 1 ? ` · <span class="muted">${x.mult}× portion</span>` : ''}</p>
-      <details><summary class="muted small">Ingredients &amp; method</summary><p class="cue"><b>Ingredients:</b> ${esc(x.meal.ingredients)}.<br><b>Method:</b> ${esc(x.meal.how)}</p></details>
-      <div class="row"><button class="btn sm" data-action="swapMeal" data-id="${x.slot}" ${logged ? 'disabled' : ''}>Swap</button>
-      <button class="btn sm ${logged ? '' : 'primary'} grow" data-action="logMeal" data-id="${x.slot}" aria-pressed="${logged}">${logged ? '✓ Eaten (undo)' : 'I ate this'}</button></div></div>`;
+    return `<li class="mealrow ${logged ? 'logged' : ''}"><details class="grow"><summary><small class="eyebrow">${slotName[x.slot]}</small><span>${esc(x.meal.name)}</span>
+        <small class="muted">${x.kcal} kcal · P ${x.p} · C ${x.c} · F ${x.f}</small></summary>
+        <p class="cue">${x.mult !== 1 ? `<b>Portion:</b> ${x.mult}× the usual serving.<br>` : ''}<b>Ingredients:</b> ${esc(x.meal.ingredients)}.<br><b>Method:</b> ${esc(x.meal.how)}</p></details>
+      <button class="btn sm icon" data-action="swapMeal" data-id="${x.slot}" ${logged ? 'disabled' : ''} aria-label="Swap ${slotName[x.slot]} for another meal">↻</button>
+      <button class="btn sm icon ${logged ? 'on' : 'primary'}" data-action="logMeal" data-id="${x.slot}" aria-pressed="${logged}" aria-label="${logged ? 'Undo eaten' : 'Mark as eaten'}: ${esc(x.meal.name)}">✓</button></li>`;
   }).join('');
   const lowProtein = planned.p < t.protein * 0.85;
   const isToday = d === today();
   return `<header class="page-head"><h1>Meals</h1>
       <div class="pager"><button class="btn sm" data-action="mealDay" data-n="-1" aria-label="Previous day">‹</button><span>${isToday ? 'Today' : parseDate(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span><button class="btn sm" data-action="mealDay" data-n="1" aria-label="Next day">›</button></div></header>
-    <div class="card"><div class="card-head"><h3>Daily targets</h3><span class="muted">${GOALS[S.profile.goal]}</span></div>
-      ${meter('Calories', e.kcal, t.kcal, 'kcal')}${meter('Protein', e.p, t.protein, 'g', 'm-p')}${meter('Carbs', e.c, t.carbs, 'g', 'm-c')}${meter('Fat', e.f, t.fat, 'g', 'm-f')}</div>
-    <h2 class="section">Recommended for ${isToday ? 'today' : 'this day'}</h2>
-    <p class="muted intro">Portions are scaled to your ${t.kcal} kcal target (plan total ${planned.kcal} kcal, ${planned.p} g protein).${lowProtein ? ' To reach your protein target, add a protein shake or an extra serving of the protein source.' : ''}</p>
-    <div class="grid">${cards}</div>
-    <h2 class="section">Food log</h2>
-    <div class="card">
-      ${log.length ? `<ul class="plain foodlog">${log.map(l => `<li><span>${esc(l.name)}<small class="muted"> P ${l.p} · C ${l.c} · F ${l.f}</small></span><span class="row"><b>${l.kcal}</b><button class="btn sm danger" data-action="delFood" data-id="${l.id}" aria-label="Delete ${esc(l.name)}">✕</button></span></li>`).join('')}</ul>` : '<p class="muted">Nothing logged yet. Tap "I ate this" on a meal or search for a food below.</p>'}
+    <div class="card"><div class="card-head"><h3>Fuel</h3><span class="muted">${Math.abs(Math.round(t.kcal - e.kcal))} kcal ${t.kcal - e.kcal >= 0 ? 'left' : 'over'}</span></div>
+      ${meter('Calories', e.kcal, t.kcal, 'kcal')}${macroRow(e, t)}</div>
+    <div class="card"><div class="card-head"><h3>${isToday ? 'Today\'s' : 'This day\'s'} menu</h3><span class="muted small">✓ eaten · ↻ swap</span></div>
+      <ul class="plain">${rows}</ul>
+      <p class="muted small">Tap a meal for the recipe. Portions fit your ${t.kcal} kcal target.${lowProtein ? ' Add a protein shake to reach your protein goal.' : ''}</p></div>
+    <div class="card"><div class="card-head"><h3>Food log</h3><span class="muted">${log.length} item${log.length === 1 ? '' : 's'}</span></div>
+      ${log.length ? `<ul class="plain foodlog">${log.map(l => `<li><span>${esc(l.name)}<small class="muted"> P ${l.p} · C ${l.c} · F ${l.f}</small></span><span class="row"><b>${l.kcal}</b><button class="btn sm danger" data-action="delFood" data-id="${l.id}" aria-label="Delete ${esc(l.name)}">✕</button></span></li>`).join('')}</ul>` : '<p class="muted small">Nothing logged yet. Tick a meal above or search below.</p>'}
       ${foodPanel()}
       <details class="manual"><summary class="muted small">Enter calories by hand instead</summary>
       <form data-form="food" class="foodform"><label>Food name<input name="name" placeholder="e.g. Chicken sandwich" maxlength="60" required></label>
@@ -480,7 +442,8 @@ views.progress = () => {
     return `<li><details><summary><span>${esc(w.name)}<small class="muted"> ${shortDate(w.date)}</small></span><span class="muted">${fmtDur(w.dur)}${vol ? ` · ${Math.round(toDisp(vol)).toLocaleString()} ${wUnit()}` : ''}</span></summary>
       <div class="cue">${w.entries.map(e => `<div><b>${esc(EX[e.exId]?.name || 'Exercise')}</b>: ${e.sets.map(s => (s.w ? `${toDisp(s.w)}×${s.r}` : `${s.r}`)).join(', ')}</div>`).join('')}
       <button class="btn sm danger" data-action="delWorkout" data-id="${w.id}">Delete workout</button></div></details></li>`;
-  }).join('');
+  });
+  const fold = (items, n, label) => items.slice(0, n).join('') + (items.length > n ? `</ul><details class="fold"><summary class="muted small">Show ${items.length - n} more ${label}</summary><ul class="plain exlist">${items.slice(n).join('')}</ul></details><ul hidden>` : '');
   return `<header class="page-head"><h1>Progress</h1></header>
     <div class="tiles"><div class="tile"><b>${S.workouts.length}</b><span>Workouts</span></div><div class="tile"><b>${workoutsThisWeek()}/${S.plan.days.length}</b><span>This week</span></div>
       <div class="tile"><b>${weekStreak()}</b><span>Week streak</span></div><div class="tile"><b>${delta == null ? '–' : (delta > 0 ? '+' : '') + delta.toFixed(1)}</b><span>${wUnit()} change</span></div></div>
@@ -490,10 +453,10 @@ views.progress = () => {
       <form class="row wrap weighform" data-form="weight"><input name="w" type="number" inputmode="decimal" step="0.1" placeholder="Weight (${wUnit()})" aria-label="Weight" required><input name="date" type="date" value="${today()}" max="${today()}" aria-label="Date"><button class="btn primary">Log</button></form>
       ${S.weights.length ? `<details><summary class="muted small">All weigh-ins (${S.weights.length})</summary><ul class="plain">${[...S.weights].reverse().map(w => `<li><span>${shortDate(w.date)}</span><span class="row"><b>${toDisp(w.kg)} ${wUnit()}</b><button class="btn sm danger" data-action="delWeight" data-id="${w.date}" aria-label="Delete weigh-in from ${shortDate(w.date)}">✕</button></span></li>`).join('')}</ul></details>` : ''}</div>
     <div class="card"><div class="card-head"><h3>Workouts per week</h3><span class="muted">Last 8 weeks</span></div><div class="chart" id="weekChart"></div></div>
-    <div class="card"><div class="card-head"><h3>Personal bests</h3><span class="muted">Best set per lift</span></div>
-      ${best.length ? `<ul class="plain">${best.slice(0, 12).map(([id, b]) => `<li><span>${esc(EX[id]?.name || id)}</span><span class="nowrap"><b>${toDisp(b.w)} ${wUnit()} × ${b.r}</b> <small class="muted">${shortDate(b.date)}</small></span></li>`).join('')}</ul>` : '<p class="muted">Log weighted sets and your best lifts will show up here.</p>'}</div>
+    <div class="card"><div class="card-head"><h3>Personal bests</h3><span class="muted">Top 5 lifts</span></div>
+      ${best.length ? `<ul class="plain">${best.slice(0, 5).map(([id, b]) => `<li><span>${esc(EX[id]?.name || id)}</span><span class="nowrap"><b>${toDisp(b.w)} ${wUnit()} × ${b.r}</b> <small class="muted">${shortDate(b.date)}</small></span></li>`).join('')}</ul>` : '<p class="muted">Log weighted sets and your best lifts will show up here.</p>'}</div>
     ${achievementsCard()}
-    <div class="card"><div class="card-head"><h3>History</h3></div>${history ? `<ul class="plain exlist">${history}</ul>` : '<p class="muted">No workouts yet. Start one from the Train tab.</p>'}</div>
+    <div class="card"><div class="card-head"><h3>History</h3></div>${history.length ? `<ul class="plain exlist">${fold(history, 4, 'workouts')}</ul>` : '<p class="muted">No workouts yet. Start one from the Train tab.</p>'}</div>
     </div>`;
 };
 
@@ -505,7 +468,8 @@ views.profile = () => {
     <div class="card"><div class="card-head"><h3>Your numbers</h3></div>
       <ul class="plain"><li><span>Resting burn (BMR)</span><b>${t.bmr} kcal</b></li><li><span>Daily burn (maintenance)</span><b>${t.tdee} kcal</b></li><li><span>Your daily target</span><b>${t.kcal} kcal</b></li>
       <li><span>Protein / carbs / fat</span><b>${t.protein} / ${t.carbs} / ${t.fat} g</b></li></ul></div>
-    <div class="card"><div class="card-head"><h3>About you</h3></div>${profileForm(S.profile, false)}</div>
+    <div class="card"><div class="card-head"><h3>About you</h3><span class="muted small">${GOALS[S.profile.goal]} · ${S.profile.days} days a week</span></div>
+      <details class="fold"><summary class="btn sm">Edit profile</summary>${profileForm(S.profile, false)}</details></div>
     <div class="card"><div class="card-head"><h3>Account</h3></div>${accountBody()}</div>
     <div class="card"><div class="card-head"><h3>Your data</h3></div>
       <p class="muted">${cloud.user ? 'Your data is saved to your account and on this device.' : 'Everything is stored only in this browser on this device.'} You can also export a backup file.</p>
@@ -711,6 +675,7 @@ function finishWorkout() {
     name: w.name, dur: w.dur,
     sets: entries.reduce((n, e) => n + e.sets.length, 0),
     volume: toDisp(entries.reduce((n, e) => n + e.sets.reduce((b, s) => b + s.w * s.r, 0), 0)) || 0,
+    total: a.entries.reduce((n, e) => n + e.sets.length, 0),
     xp: XP.workout + XP.set * entries.reduce((n, e) => n + e.sets.length, 0),
     prs: entries.filter(e => after[e.exId] && before[e.exId] && after[e.exId].v > before[e.exId].v + 1e-6).map(e => EX[e.exId].name),
   };
