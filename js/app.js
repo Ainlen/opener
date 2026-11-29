@@ -219,7 +219,9 @@ function profileForm(p, first) {
        <label>(in)<input name="inch" type="number" inputmode="numeric" min="0" max="11" required value="${totalIn ? Math.round(totalIn % 12) % 12 : ''}"></label></div>`
     : `<label>Height (cm)<input name="heightCm" type="number" inputmode="decimal" min="100" max="250" required value="${p.heightCm ? Math.round(p.heightCm) : ''}"></label>`;
   const w = p.weightKg ? +(imp ? p.weightKg * LB : p.weightKg).toFixed(1) : '';
-  return `<form id="profileForm" data-units="${u}" novalidate>
+  const stepHead = (n, title) => `<legend>${first ? `<span class="stepno">Step ${n} of 3</span>` : ''}${title}</legend>`;
+  return `<form id="profileForm" data-units="${u}" ${first ? 'class="steps" data-step="1"' : ''} novalidate>
+    <fieldset class="step" data-s="1">${stepHead(1, 'About you')}
     <label>Name<input name="name" autocomplete="given-name" maxlength="40" placeholder="What should we call you?" value="${esc(p.name)}"></label>
     <div class="split">
       <label>Units<select name="units" data-change="units">${options([['metric', 'Metric (kg, cm)'], ['imperial', 'Imperial (lb, ft)']], u)}</select></label>
@@ -230,16 +232,22 @@ function profileForm(p, first) {
       <label>Weight (${imp ? 'lb' : 'kg'})<input name="weight" type="number" inputmode="decimal" step="0.1" required value="${w}"></label>
     </div>
     ${heightField}
-    <label>Daily activity outside the gym<select name="activity">${options([['sedentary', 'Mostly sitting'], ['light', 'Lightly active'], ['moderate', 'Moderately active'], ['very', 'Very active / physical job']], p.activity || 'light')}</select></label>
+    </fieldset>
+    <fieldset class="step" data-s="2">${stepHead(2, 'Your goal')}
     <label>Main goal<select name="goal">${options(Object.entries(GOALS), p.goal || 'muscle')}</select></label>
     <div class="split">
       <label>Experience<select name="experience">${options([['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']], p.experience || 'beginner')}</select></label>
       <label>Training days / week<select name="days">${options([2, 3, 4, 5, 6].map(n => [n, n]), p.days || 3)}</select></label>
     </div>
+    </fieldset>
+    <fieldset class="step" data-s="3">${stepHead(3, 'Your setup')}
+    <label>Daily activity outside the gym<select name="activity">${options([['sedentary', 'Mostly sitting'], ['light', 'Lightly active'], ['moderate', 'Moderately active'], ['very', 'Very active / physical job']], p.activity || 'light')}</select></label>
     <label>Equipment<select name="equipment">${options([['gym', 'Full gym'], ['db', 'Dumbbells at home'], ['bw', 'Bodyweight only']], p.equipment || 'gym')}</select></label>
     <label>Diet<select name="diet">${options([['any', 'No restrictions'], ['pescatarian', 'Pescatarian'], ['vegetarian', 'Vegetarian'], ['vegan', 'Vegan']], p.diet || 'any')}</select></label>
+    </fieldset>
     <p class="error" id="formError" hidden></p>
-    <button class="btn primary block" type="submit">${first ? 'Build my plan' : 'Save changes'}</button>
+    ${first ? `<div class="row stepnav"><button type="button" class="btn back" data-action="stepBack">Back</button><button type="button" class="btn primary grow next" data-action="stepNext">Next</button><button class="btn primary grow done" type="submit">Start at level 1</button></div>`
+      : '<button class="btn primary block" type="submit">Save changes</button>'}
   </form>`;
 }
 
@@ -255,13 +263,19 @@ function readProfile(form) {
   };
 }
 
-function submitProfile(form) {
-  const p = readProfile(form), err = $('#formError');
+function checkProfile(form, p) {
+  const err = $('#formError');
   const bad = !(p.age >= 13 && p.age <= 100) ? 'Enter an age between 13 and 100.'
     : !(p.heightCm >= 100 && p.heightCm <= 250) ? 'Enter a valid height.'
     : !(p.weightKg >= 30 && p.weightKg <= 300) ? 'Enter a valid weight.' : '';
   err.hidden = !bad; err.textContent = bad;
-  if (bad) return;
+  if (bad && form.dataset.step) form.dataset.step = 1; // the fields to fix are on the first step
+  return !bad;
+}
+
+function submitProfile(form) {
+  const p = readProfile(form);
+  if (!checkProfile(form, p)) return;
   const old = S.profile;
   S.profile = p;
   if (!old) {
@@ -289,10 +303,12 @@ const views = {};
 
 function setupView() {
   return `<section class="setup">
-    <div class="hero"><img src="icon.svg" alt="" width="56" height="56"><h1>Overlevel</h1>
-    <p class="muted">Tell us about you and get a workout plan, calorie and macro targets, and daily meal ideas. Everything is saved on this device.</p></div>
-    ${cloud.on ? `<div class="card"><div class="card-head"><h3>Already have an account?</h3></div>${accountBody()}</div>` : ''}
-    <div class="card">${profileForm({ units: 'metric' }, true)}</div>
+    <div class="hero"><img src="icon.svg" alt="" width="72" height="72"><h1>Overlevel</h1>
+      <p class="muted">Train in real life. Level up here.</p>
+      <ul class="perks"><li>Daily quests</li><li>Weekly boss</li><li>Ranks E to S</li></ul></div>
+    <div class="card window"><div class="window-title">New player ${kana('プレイヤー登録')}</div>${profileForm({ units: 'metric' }, true)}</div>
+    ${cloud.on ? `<details class="fold card"><summary class="muted">Sign in or create an account</summary>${accountBody()}</details>` : ''}
+    <p class="muted small center">Your answers build your workout plan, calorie target and meals. You can change them later.</p>
   </section>`;
 }
 
@@ -593,6 +609,13 @@ const planDay = id => S.plan.days.find(d => d.id === id);
 const mealDate = () => ui.mealDate || today();
 
 const actions = {
+  stepNext: () => {
+    const form = $('#profileForm'), step = +form.dataset.step;
+    if (step === 1 && !checkProfile(form, readProfile(form))) return false;
+    form.dataset.step = step + 1; window.scrollTo(0, 0);
+    return false;
+  },
+  stepBack: () => { const form = $('#profileForm'); form.dataset.step = Math.max(1, +form.dataset.step - 1); return false; },
   trainTab: d => { ui.trainTab = d.id; },
   libMuscle: d => { ui.libMuscle = d.id; },
   editDay: d => { ui.editDay = ui.editDay === d.id ? null : d.id; },
