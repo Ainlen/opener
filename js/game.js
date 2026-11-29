@@ -140,6 +140,7 @@ function bossCard() {
   const d = today(), ws = weekStart(d), [art, name] = bossFor(ws), hp = bossHp();
   const dmg = Math.min(hp, setsByWeek()[ws] || 0), left = hp - dmg, dead = left <= 0;
   const before = bossSeen(ws), prev = before == null ? dmg : Math.min(before, dmg), hit = dmg - prev;
+  if (hit > 0) sfx.play(dead ? 'slain' : 'hit', 0.35); // lined up with the hit animation
   try { localStorage.setItem(BOSS_SEEN, JSON.stringify({ ws, dmg })); } catch { /* storage blocked: no animation memory */ }
   const week = DAYS.map((n, i) => {
     const date = addDays(ws, i), done = S.workouts.some(w => w.date === date), plan = S.plan.days.some(x => x.weekday === i);
@@ -192,8 +193,10 @@ function gameAfterRender() {
   // Bars that carry data-to start at their old value and slide to the new one.
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.fill[data-to]').forEach(el => { el.style.width = el.dataset.to + '%'; })));
   if (!S.profile || !S.plan) { gameSeen = null; return; }
-  const g = game();
+  const g = game(), questAll = questsFor(today()).every(q => q.done);
   if (gameSeen && g.xp > gameSeen.xp) {
+    // One sound per gain, most important first.
+    sfx.play(g.level > gameSeen.level ? 'level' : ui.fanfare ? 'done' : questAll && !gameSeen.questAll ? 'quest' : 'xp');
     const el = $('#xpPop');
     el.textContent = `+${g.xp - gameSeen.xp} XP`;
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
@@ -208,6 +211,7 @@ function gameAfterRender() {
       $('button', box).focus();
     }
   }
-  gameSeen = { xp: g.xp, level: g.level, rank: g.rank };
+  ui.fanfare = false;
+  gameSeen = { xp: g.xp, level: g.level, rank: g.rank, questAll };
 }
 actions.closeLevel = () => { $('#levelup').hidden = true; return false; };

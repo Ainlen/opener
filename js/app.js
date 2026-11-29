@@ -488,6 +488,8 @@ views.profile = () => {
     <div class="card"><div class="card-head"><h3>About you</h3><span class="muted small">${GOALS[S.profile.goal]} · ${S.profile.days} days a week</span></div>
       <details class="fold"><summary class="btn sm">Edit profile</summary>${profileForm(S.profile, false)}</details></div>
     <div class="card"><div class="card-head"><h3>Account</h3></div>${accountBody()}</div>
+    <div class="card"><div class="card-head"><h3>Sound effects</h3><button class="btn sm ${sfx.on ? 'primary' : ''}" data-action="toggleSound" aria-pressed="${sfx.on}">${sfx.on ? 'On' : 'Off'}</button></div>
+      <p class="muted small">Plays on taps, finished sets, XP, level-ups and boss hits. Your phone's silent switch also mutes it.</p></div>
     <div class="card"><div class="card-head"><h3>Your data</h3></div>
       <p class="muted">${cloud.user ? 'Your data is saved to your account and on this device.' : 'Everything is stored only in this browser on this device.'} You can also export a backup file.</p>
       <div class="row wrap"><button class="btn" data-action="export">Export backup</button><label class="btn filebtn">Import backup<input type="file" accept="application/json,.json" data-change="import" hidden></label><button class="btn danger" data-action="reset">Erase everything</button></div></div>
@@ -595,6 +597,7 @@ function tick() {
     stopRest();
     try { navigator.vibrate?.([200, 100, 200]); } catch { /* not supported */ }
     toast('Rest over. Next set!');
+    sfx.play('rest');
     return;
   }
   if (bar.hidden || !bar.firstChild) {
@@ -640,6 +643,7 @@ const actions = {
     const en = S.active.entries[d.e], s = en.sets[d.s];
     s.done = !s.done;
     ui.pop = s.done ? `${d.e}-${d.s}` : null;
+    sfx.play(s.done ? 'set' : 'undo');
     if (s.done) { if (s.r == null) s.r = lowRep(en.reps); startRest(en.rest || 60); } else stopRest();
   },
   addSet: d => { const sets = S.active.entries[d.e].sets, l = sets[sets.length - 1]; sets.push({ w: l?.w ?? null, r: null, done: false }); },
@@ -689,7 +693,7 @@ function beginWorkout(name, dayId, exercises) {
 function finishWorkout() {
   const a = S.active;
   const entries = a.entries.map(e => ({ exId: e.exId, sets: e.sets.filter(s => s.done && s.r > 0).map(s => ({ w: s.w || 0, r: s.r })) })).filter(e => e.sets.length);
-  if (!entries.length) { toast('Tick off at least one set first, or discard the workout.'); return false; }
+  if (!entries.length) { toast('Tick off at least one set first, or discard the workout.'); sfx.play('error'); return false; }
   const open = a.entries.reduce((n, e) => n + e.sets.filter(s => !s.done).length, 0);
   if (open && !confirm(`${open} set${open === 1 ? ' is' : 's are'} not ticked off. Finish anyway?`)) return false;
   const before = bestLifts();
@@ -706,6 +710,7 @@ function finishWorkout() {
     prs: entries.filter(e => after[e.exId] && before[e.exId] && after[e.exId].v > before[e.exId].v + 1e-6).map(e => EX[e.exId].name),
   };
   S.active = null; stopRest();
+  ui.fanfare = true; // the summary screen plays the workout-complete sound instead of the plain XP chime
   window.scrollTo(0, 0);
 }
 
