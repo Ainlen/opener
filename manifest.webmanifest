@@ -1,6 +1,6 @@
 {
-  "name": "JH Gym",
-  "short_name": "JH Gym",
+  "name": "Overleveled",
+  "short_name": "Overleveled",
   "description": "Workout tracker with recommended training plans and meals.",
   "start_url": ".",
   "display": "standalone",
