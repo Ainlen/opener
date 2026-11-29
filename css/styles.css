@@ -523,3 +523,10 @@ details.fold.card > form { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* music toggle */
+.musicbtn { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; appearance: none; background: none; border: 1px solid var(--border); border-radius: 50%; color: var(--muted); font-size: 1rem; cursor: pointer; }
+.musicbtn.on { color: var(--accent); border-color: var(--accent); box-shadow: 0 0 10px var(--glow); }
+.musicbtn:not(.on)::after { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; border-top: 2px solid var(--muted); transform: rotate(-45deg); }
+.status .streak { margin-right: 34px; }
+.block { display: block; }

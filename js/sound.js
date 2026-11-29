@@ -67,6 +67,7 @@ const sfx = (() => {
 
   return {
     get on() { return on; },
+    context: audio, // shared with the music engine
     toggle() {
       on = !on;
       try { localStorage.setItem(KEY_SOUND, on ? 'on' : 'off'); } catch { /* not saved */ }
