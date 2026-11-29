@@ -4,7 +4,12 @@
 
 const XP = { workout: 100, set: 5, quest: 30, allQuests: 80, weighIn: 10, boss: 300 };
 const RANKS = [[45, 'S', 'Sovereign'], [30, 'A', 'Champion'], [20, 'B', 'Vanguard'], [10, 'C', 'Challenger'], [5, 'D', 'Adept'], [1, 'E', 'Initiate']];
-const BOSSES = [['🗿', 'Iron Golem'], ['🐉', 'Ember Drake'], ['🐺', 'Frost Wolf'], ['🦂', 'Venom Scorpion'], ['🦇', 'Shadow Bat'], ['👹', 'Stone Ogre'], ['🐍', 'Sea Serpent'], ['💀', 'Bone Knight']];
+const BOSSES = [
+  ['🗿', 'Iron Golem'], ['🐉', 'Ember Drake'], ['🐺', 'Frost Wolf'], ['🦂', 'Venom Scorpion'], ['🦇', 'Shadow Bat'], ['👹', 'Stone Ogre'],
+  ['🐍', 'Sea Serpent'], ['💀', 'Bone Knight'], ['🕷️', 'Widow Queen'], ['🦍', 'Titan Ape'], ['🐗', 'Razor Boar'], ['🦅', 'Storm Eagle'],
+  ['🐊', 'Marsh Tyrant'], ['🦈', 'Abyss Shark'], ['🐙', 'Deep Kraken'], ['🦁', 'Sun Lion'], ['🐻', 'Avalanche Bear'], ['🦏', 'Siege Rhino'],
+  ['👻', 'Hollow Wraith'], ['🧟', 'Grave Walker'], ['👺', 'Crimson Tengu'], ['🤖', 'Clockwork Sentinel'], ['🦖', 'Ancient Rex'], ['😈', 'Abyss Lord'],
+];
 const levelCost = level => 200 + 60 * (level - 1); // XP needed to go from level to level + 1
 const kana = text => `<span class="kana" lang="ja" aria-hidden="true">${text}</span>`; // decorative subtitle
 
@@ -125,20 +130,37 @@ function questCard() {
     <p class="${all ? 'reward' : 'muted'} small">${all ? `Bonus earned: +${XP.allQuests} XP. A new quest arrives tomorrow.` : `Finish all ${qs.length} for a +${XP.allQuests} XP bonus.`}</p></div>`;
 }
 
+// What the player last saw of this week's boss, kept on the device only, so new damage can be animated once.
+const BOSS_SEEN = 'overlevel.bossSeen';
+function bossSeen(ws) {
+  try { const v = JSON.parse(localStorage.getItem(BOSS_SEEN)); return v && v.ws === ws ? v.dmg : null; } catch { return null; }
+}
+
 function bossCard() {
   const d = today(), ws = weekStart(d), [art, name] = bossFor(ws), hp = bossHp();
   const dmg = Math.min(hp, setsByWeek()[ws] || 0), left = hp - dmg, dead = left <= 0;
+  const before = bossSeen(ws), prev = before == null ? dmg : Math.min(before, dmg), hit = dmg - prev;
+  try { localStorage.setItem(BOSS_SEEN, JSON.stringify({ ws, dmg })); } catch { /* storage blocked: no animation memory */ }
   const week = DAYS.map((n, i) => {
     const date = addDays(ws, i), done = S.workouts.some(w => w.date === date), plan = S.plan.days.some(x => x.weekday === i);
     return `<div class="wd ${done ? 'done' : plan ? 'plan' : ''} ${date === d ? 'now' : ''}" title="${DAYS_LONG[i]}: ${done ? 'workout done' : plan ? 'workout planned' : 'rest'}"><span>${n[0]}</span><i>${done ? '✓' : ''}</i></div>`;
   }).join('');
-  return `<div class="card window boss ${dead ? 'defeated' : ''}"><div class="window-title">Weekly boss ${kana('ボス')}</div>
-    <div class="boss-row"><div class="boss-art" aria-hidden="true">${art}</div>
+  return `<div class="card window boss ${dead ? 'defeated' : ''} ${hit > 0 ? (dead ? 'hit slain' : 'hit') : ''}"><div class="window-title">Weekly boss ${kana('ボス')}</div>
+    <div class="boss-row"><div class="boss-art" aria-hidden="true"><span class="sprite">${art}</span>${hit > 0 ? `<span class="dmg">-${hit}</span>` : ''}</div>
       <div class="grow"><h3>${name}${dead ? ' · defeated' : ''}</h3>
         <div class="hp"><div class="xp-top"><span>HP</span><span>${left} / ${hp}</span></div>
-        <div class="track" role="progressbar" aria-label="Boss health" aria-valuemin="0" aria-valuemax="${hp}" aria-valuenow="${left}"><div class="fill" style="width:${(left / hp) * 100}%"></div></div></div></div></div>
+        <div class="track" role="progressbar" aria-label="Boss health" aria-valuemin="0" aria-valuemax="${hp}" aria-valuenow="${left}"><div class="fill" style="width:${((hp - prev) / hp) * 100}%" data-to="${(left / hp) * 100}"></div></div></div></div></div>
     <p class="${dead ? 'reward' : 'muted'} small">${dead ? `Boss defeated: +${XP.boss} XP earned. A new one appears on Monday.` : `Each set you finish this week is one hit. Defeat it for +${XP.boss} XP.`}</p>
     <div class="week">${week}</div></div>`;
+}
+
+function bossLogCard() {
+  const weeks = setsByWeek(), hp = bossHp();
+  const kills = Object.keys(weeks).filter(ws => weeks[ws] >= hp).sort().reverse();
+  const row = ws => { const [art, name] = bossFor(ws); return `<li><span><span aria-hidden="true">${art}</span> ${name}</span><small class="muted">Week of ${shortDate(ws)}</small></li>`; };
+  return `<div class="card window"><div class="window-title">Boss log ${kana('討伐記録')}</div><div class="card-head"><h3>Bosses defeated</h3><span class="muted">${kills.length} so far</span></div>
+    ${kills.length ? `<ul class="plain">${kills.slice(0, 4).map(row).join('')}</ul>${kills.length > 4 ? `<details class="fold"><summary class="muted small">Show ${kills.length - 4} more</summary><ul class="plain">${kills.slice(4).map(row).join('')}</ul></details>` : ''}`
+      : '<p class="muted small">None yet. Finish most of your planned sets in a week to bring one down.</p>'}</div>`;
 }
 
 function statsCard() {
@@ -167,6 +189,8 @@ function gradeStamp(s) {
 // XP pop-up and level-up window, shown when the totals rise between renders.
 let gameSeen = null, xpTimer;
 function gameAfterRender() {
+  // Bars that carry data-to start at their old value and slide to the new one.
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.fill[data-to]').forEach(el => { el.style.width = el.dataset.to + '%'; })));
   if (!S.profile || !S.plan) { gameSeen = null; return; }
   const g = game();
   if (gameSeen && g.xp > gameSeen.xp) {
