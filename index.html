@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101418">
+<meta name="theme-color" content="#060a12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FitPlan">
 <meta name="description" content="Workout tracker with recommended training plans and meals.">
@@ -17,8 +17,8 @@
 <div id="app">
   <nav id="nav" hidden>
     <div class="brand"><img src="icon.svg" alt="" width="28" height="28"><span>FitPlan</span></div>
-    <a href="#today" data-tab="today"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Today</span></a>
-    <a href="#train" data-tab="train"><svg viewBox="0 0 24 24"><path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/></svg><span>Train</span></a>
+    <a href="#today" data-tab="today"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Status</span></a>
+    <a href="#train" data-tab="train"><svg viewBox="0 0 24 24"><path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/></svg><span>Quests</span></a>
     <a href="#meals" data-tab="meals"><svg viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v6M9 3v6M17 21v-7h-2V7a4 4 0 0 1 2-4z"/></svg><span>Meals</span></a>
     <a href="#progress" data-tab="progress"><svg viewBox="0 0 24 24"><path d="M3 20h18M4 15l5-5 4 3 7-8"/></svg><span>Progress</span></a>
     <a href="#profile" data-tab="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></a>
@@ -28,10 +28,13 @@
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="tip" class="chart-tip" hidden></div>
   <div id="scanner" hidden></div>
+  <div id="xpPop" aria-live="polite"></div>
+  <div id="levelup" hidden></div>
 </div>
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
+<script src="js/game.js"></script>
 <script src="js/food.js"></script>
 <script src="js/cloud.js"></script>
 </body>

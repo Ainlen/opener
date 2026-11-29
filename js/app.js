@@ -327,8 +327,10 @@ views.today = () => {
   const lastW = S.weights[S.weights.length - 1];
   const left = t.kcal - e.kcal;
   return `<header class="page-head"><h1>${hello}${p.name ? ', ' + esc(p.name) : ''}</h1><p class="muted">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p></header>
+  ${statusCard()}
   <div class="grid">
     ${workoutCard}
+    ${questCard()}
     <div class="card"><div class="card-head"><h3>This week</h3><span class="muted">${workoutsThisWeek()} of ${S.plan.days.length} workouts</span></div>
       <div class="week">${week}</div>
       <p class="legend"><span><i class="key done"></i>Done</span><span><i class="key plan"></i>Planned</span><span><i class="key"></i>Rest</span></p></div>
@@ -428,10 +430,10 @@ function sessionView() {
 
 function summaryView() {
   const s = ui.summary;
-  return `<section class="summary card accent"><div class="trophy">🎉</div><h1>Workout complete</h1><p class="muted">${esc(s.name)}</p>
-    <div class="tiles"><div class="tile"><b>${fmtDur(s.dur)}</b><span>Time</span></div><div class="tile"><b>${s.sets}</b><span>Sets</span></div><div class="tile"><b>${Math.round(s.volume).toLocaleString()}</b><span>${wUnit()} lifted</span></div></div>
+  return `<section class="summary card accent"><div class="eyebrow">Quest cleared</div><h1>Workout complete</h1><p class="muted">${esc(s.name)}</p>
+    <div class="tiles"><div class="tile gain"><b>+${s.xp}</b><span>XP earned</span></div><div class="tile"><b>${fmtDur(s.dur)}</b><span>Time</span></div><div class="tile"><b>${s.sets}</b><span>Sets</span></div><div class="tile"><b>${Math.round(s.volume).toLocaleString()}</b><span>${wUnit()} lifted</span></div></div>
     ${s.prs.length ? `<p><b>New personal bests:</b> ${s.prs.map(esc).join(', ')}</p>` : ''}
-    <p class="muted">Have a meal with protein and carbs within a couple of hours.</p>
+    <p class="muted">Have a meal with protein and carbs within a couple of hours to finish today's quest.</p>
     <div class="row"><a class="btn grow" href="#meals" data-action="closeSummary">See meals</a><button class="btn primary grow" data-action="closeSummary">Done</button></div></section>`;
 }
 
@@ -483,12 +485,14 @@ views.progress = () => {
     <div class="tiles"><div class="tile"><b>${S.workouts.length}</b><span>Workouts</span></div><div class="tile"><b>${workoutsThisWeek()}/${S.plan.days.length}</b><span>This week</span></div>
       <div class="tile"><b>${weekStreak()}</b><span>Week streak</span></div><div class="tile"><b>${delta == null ? '–' : (delta > 0 ? '+' : '') + delta.toFixed(1)}</b><span>${wUnit()} change</span></div></div>
     <div class="grid">
+    ${statsCard()}
     <div class="card"><div class="card-head"><h3>Body weight (${wUnit()})</h3></div><div class="chart" id="weightChart"></div>
       <form class="row wrap weighform" data-form="weight"><input name="w" type="number" inputmode="decimal" step="0.1" placeholder="Weight (${wUnit()})" aria-label="Weight" required><input name="date" type="date" value="${today()}" max="${today()}" aria-label="Date"><button class="btn primary">Log</button></form>
       ${S.weights.length ? `<details><summary class="muted small">All weigh-ins (${S.weights.length})</summary><ul class="plain">${[...S.weights].reverse().map(w => `<li><span>${shortDate(w.date)}</span><span class="row"><b>${toDisp(w.kg)} ${wUnit()}</b><button class="btn sm danger" data-action="delWeight" data-id="${w.date}" aria-label="Delete weigh-in from ${shortDate(w.date)}">✕</button></span></li>`).join('')}</ul></details>` : ''}</div>
     <div class="card"><div class="card-head"><h3>Workouts per week</h3><span class="muted">Last 8 weeks</span></div><div class="chart" id="weekChart"></div></div>
     <div class="card"><div class="card-head"><h3>Personal bests</h3><span class="muted">Best set per lift</span></div>
       ${best.length ? `<ul class="plain">${best.slice(0, 12).map(([id, b]) => `<li><span>${esc(EX[id]?.name || id)}</span><span class="nowrap"><b>${toDisp(b.w)} ${wUnit()} × ${b.r}</b> <small class="muted">${shortDate(b.date)}</small></span></li>`).join('')}</ul>` : '<p class="muted">Log weighted sets and your best lifts will show up here.</p>'}</div>
+    ${achievementsCard()}
     <div class="card"><div class="card-head"><h3>History</h3></div>${history ? `<ul class="plain exlist">${history}</ul>` : '<p class="muted">No workouts yet. Start one from the Train tab.</p>'}</div>
     </div>`;
 };
@@ -598,6 +602,8 @@ function startRest(sec) {
 }
 function stopRest() { ui.restEnd = 0; $('#rest').hidden = true; }
 function tick() {
+  const qr = $('#questReset');
+  if (qr) qr.textContent = resetCountdown();
   const el = $('#elapsed');
   if (el && S.active) el.textContent = fmtDur((Date.now() - S.active.start) / 1000);
   const bar = $('#rest');
@@ -705,6 +711,7 @@ function finishWorkout() {
     name: w.name, dur: w.dur,
     sets: entries.reduce((n, e) => n + e.sets.length, 0),
     volume: toDisp(entries.reduce((n, e) => n + e.sets.reduce((b, s) => b + s.w * s.r, 0), 0)) || 0,
+    xp: XP.workout + XP.set * entries.reduce((n, e) => n + e.sets.length, 0),
     prs: entries.filter(e => after[e.exId] && before[e.exId] && after[e.exId].v > before[e.exId].v + 1e-6).map(e => EX[e.exId].name),
   };
   S.active = null; stopRest();
@@ -798,6 +805,7 @@ function render() {
   document.body.classList.toggle('resting-ok', !!S.active);
   if (tab !== lastTab) { window.scrollTo(0, 0); lastTab = tab; }
   drawCharts();
+  gameAfterRender();
 }
 
 window.addEventListener('hashchange', render);

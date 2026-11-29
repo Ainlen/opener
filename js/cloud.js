@@ -60,6 +60,7 @@ function adopt(remote) {
   S = Object.assign({}, DEFAULTS, remote);
   lastSaved = snapshot();
   storeLocal();
+  gameSeen = null; // totals just changed wholesale, so do not announce it as new XP
 }
 
 // interactive = right after signing in, when this device and the account may hold different people's data.
