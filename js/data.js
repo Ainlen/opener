@@ -171,3 +171,23 @@ const REST_TIPS = [
   'Recovery day. Get your steps in, eat your protein and sleep well.',
   'No lifting today. Easy movement like walking, cycling or mobility work is perfect.',
 ];
+
+// Everyday staples, values per 100 g: [name, kcal, protein, carbs, fat, typical serving g, serving label]
+const FOODS = [
+  ['Chicken breast, cooked', 165, 31, 0, 3.6, 120, '1 breast'], ['Chicken thigh, cooked', 209, 26, 0, 11, 100, '1 thigh'],
+  ['Turkey breast, cooked', 135, 30, 0, 1, 100, ''], ['Lean beef mince, cooked', 217, 26, 0, 12, 100, ''], ['Steak, sirloin, cooked', 206, 30, 0, 9, 150, '1 steak'],
+  ['Salmon, cooked', 206, 22, 0, 13, 125, '1 fillet'], ['Tuna, canned in water', 116, 26, 0, 1, 100, '1 small can'], ['White fish, cooked', 105, 23, 0, 1, 130, '1 fillet'], ['Prawns, cooked', 99, 24, 0.2, 0.3, 100, ''],
+  ['Egg, whole', 143, 12.6, 0.7, 9.5, 50, '1 egg'], ['Egg white', 52, 11, 0.7, 0.2, 33, '1 egg white'], ['Tofu, firm', 144, 17, 3, 9, 100, ''], ['Tempeh', 192, 20, 8, 11, 100, ''],
+  ['Greek yogurt, plain 2%', 73, 10, 4, 2, 170, '1 pot'], ['Cottage cheese, low fat', 82, 12, 4, 2.3, 110, '½ cup'], ['Milk, semi-skimmed', 50, 3.4, 4.8, 1.7, 250, '1 glass'], ['Soy milk, unsweetened', 33, 3.3, 1.2, 1.8, 250, '1 glass'],
+  ['Cheddar cheese', 403, 25, 1.3, 33, 30, '1 slice'], ['Mozzarella', 280, 28, 3, 17, 30, ''], ['Whey protein powder', 400, 80, 8, 6, 30, '1 scoop'],
+  ['White rice, cooked', 130, 2.7, 28, 0.3, 160, '1 cup'], ['Brown rice, cooked', 123, 2.7, 26, 1, 160, '1 cup'], ['Pasta, cooked', 158, 5.8, 31, 0.9, 180, '1 plate'], ['Quinoa, cooked', 120, 4.4, 21, 1.9, 150, ''],
+  ['Oats, dry', 379, 13, 68, 6.5, 40, '½ cup'], ['Wholegrain bread', 250, 12, 43, 3.5, 40, '1 slice'], ['White bread', 265, 9, 49, 3.2, 35, '1 slice'], ['Tortilla wrap, wholewheat', 290, 9, 48, 7, 60, '1 wrap'], ['Bagel', 270, 10, 53, 1.6, 95, '1 bagel'],
+  ['Potato, boiled', 87, 1.9, 20, 0.1, 170, '1 medium'], ['Sweet potato, baked', 90, 2, 21, 0.2, 150, '1 medium'],
+  ['Lentils, cooked', 116, 9, 20, 0.4, 150, ''], ['Chickpeas, cooked', 164, 9, 27, 2.6, 120, '½ can'], ['Black beans, cooked', 132, 9, 24, 0.5, 120, '½ can'], ['Edamame', 121, 12, 9, 5, 80, ''],
+  ['Banana', 89, 1.1, 23, 0.3, 120, '1 medium'], ['Apple', 52, 0.3, 14, 0.2, 180, '1 medium'], ['Orange', 47, 0.9, 12, 0.1, 130, '1 medium'], ['Blueberries', 57, 0.7, 14, 0.3, 75, '½ cup'], ['Strawberries', 32, 0.7, 8, 0.3, 150, '1 cup'], ['Grapes', 69, 0.7, 18, 0.2, 80, ''],
+  ['Avocado', 160, 2, 9, 15, 70, '½ avocado'], ['Broccoli, cooked', 35, 2.4, 7, 0.4, 90, '1 cup'], ['Spinach', 23, 2.9, 3.6, 0.4, 30, '1 handful'], ['Carrot', 41, 0.9, 10, 0.2, 60, '1 medium'], ['Tomato', 18, 0.9, 3.9, 0.2, 120, '1 medium'], ['Mixed salad leaves', 17, 1.3, 3, 0.2, 50, ''],
+  ['Almonds', 579, 21, 22, 50, 28, '1 handful'], ['Peanut butter', 588, 25, 20, 50, 16, '1 tbsp'], ['Walnuts', 654, 15, 14, 65, 28, '1 handful'], ['Olive oil', 884, 0, 0, 100, 14, '1 tbsp'], ['Butter', 717, 0.9, 0.1, 81, 10, '1 pat'],
+  ['Hummus', 166, 8, 14, 10, 30, '2 tbsp'], ['Honey', 304, 0.3, 82, 0, 21, '1 tbsp'], ['Dark chocolate 70%', 598, 8, 46, 43, 20, '2 squares'], ['Granola', 471, 10, 64, 20, 45, '½ cup'], ['Rice cakes', 387, 8, 82, 3, 9, '1 cake'],
+  ['Orange juice', 45, 0.7, 10, 0.2, 250, '1 glass'], ['Cola', 42, 0, 10.6, 0, 330, '1 can'], ['Beer', 43, 0.5, 3.6, 0, 330, '1 bottle'], ['Latte, semi-skimmed milk', 46, 3, 4.5, 1.7, 350, '1 medium'],
+  ['Pizza, margherita', 266, 11, 33, 10, 110, '1 slice'], ['Burger with bun', 254, 13, 24, 12, 220, '1 burger'], ['French fries', 312, 3.4, 41, 15, 115, '1 medium portion'],
+].map(([name, kcal, p, c, f, serving, label]) => ({ name, kcal, p, c, f, serving, label, local: true }));

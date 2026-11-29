@@ -8,12 +8,23 @@ function load() {
   try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY)) || {}); }
   catch { return Object.assign({}, DEFAULTS); }
 }
-function save() {
+function storeLocal() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
   catch { toast('Could not save. Your browser storage may be full or blocked.'); }
 }
+let lastSaved = null;
+const snapshot = () => JSON.stringify({ ...S, updatedAt: 0 });
+function save() {
+  const json = snapshot();
+  if (json === lastSaved) return; // nothing changed, so do not bump the sync timestamp
+  lastSaved = json;
+  S.updatedAt = Date.now();
+  storeLocal();
+  if (typeof schedulePush === 'function') schedulePush();
+}
 
 let S = load();
+lastSaved = snapshot();
 const ui = { trainTab: 'plan', editDay: null, mealDate: null, summary: null, libMuscle: 'All', restEnd: 0, restTotal: 0 };
 
 /* ---------- helpers ---------- */
@@ -275,6 +286,7 @@ function setupView() {
   return `<section class="setup">
     <div class="hero"><img src="icon.svg" alt="" width="56" height="56"><h1>FitPlan</h1>
     <p class="muted">Tell us about you and get a workout plan, calorie and macro targets, and daily meal ideas. Everything is saved on this device.</p></div>
+    ${cloud.on ? `<div class="card"><div class="card-head"><h3>Already have an account?</h3></div>${accountBody()}</div>` : ''}
     <div class="card">${profileForm({ units: 'metric' }, true)}</div>
   </section>`;
 }
@@ -447,10 +459,12 @@ views.meals = () => {
     <div class="grid">${cards}</div>
     <h2 class="section">Food log</h2>
     <div class="card">
-      ${log.length ? `<ul class="plain foodlog">${log.map(l => `<li><span>${esc(l.name)}<small class="muted"> P ${l.p} · C ${l.c} · F ${l.f}</small></span><span class="row"><b>${l.kcal}</b><button class="btn sm danger" data-action="delFood" data-id="${l.id}" aria-label="Delete ${esc(l.name)}">✕</button></span></li>`).join('')}</ul>` : '<p class="muted">Nothing logged yet. Tap "I ate this" on a meal or add your own food below.</p>'}
-      <form data-form="food" class="foodform"><label>Add your own food<input name="name" placeholder="e.g. Chicken sandwich" maxlength="60" required></label>
+      ${log.length ? `<ul class="plain foodlog">${log.map(l => `<li><span>${esc(l.name)}<small class="muted"> P ${l.p} · C ${l.c} · F ${l.f}</small></span><span class="row"><b>${l.kcal}</b><button class="btn sm danger" data-action="delFood" data-id="${l.id}" aria-label="Delete ${esc(l.name)}">✕</button></span></li>`).join('')}</ul>` : '<p class="muted">Nothing logged yet. Tap "I ate this" on a meal or search for a food below.</p>'}
+      ${foodPanel()}
+      <details class="manual"><summary class="muted small">Enter calories by hand instead</summary>
+      <form data-form="food" class="foodform"><label>Food name<input name="name" placeholder="e.g. Chicken sandwich" maxlength="60" required></label>
         <div class="split four"><label>kcal<input name="kcal" type="number" inputmode="numeric" min="0" max="5000" required></label><label>Protein<input name="p" type="number" inputmode="numeric" min="0" max="500" placeholder="g"></label><label>Carbs<input name="c" type="number" inputmode="numeric" min="0" max="900" placeholder="g"></label><label>Fat<input name="f" type="number" inputmode="numeric" min="0" max="500" placeholder="g"></label></div>
-        <button class="btn primary block">Add to log</button></form></div>
+        <button class="btn primary block">Add to log</button></form></details></div>
     <p class="muted small">Calorie and macro targets are estimates (Mifflin-St Jeor). They are general guidance, not medical advice. Check with a doctor or dietitian if you have a health condition.</p>`;
 };
 
@@ -488,8 +502,9 @@ views.profile = () => {
       <ul class="plain"><li><span>Resting burn (BMR)</span><b>${t.bmr} kcal</b></li><li><span>Daily burn (maintenance)</span><b>${t.tdee} kcal</b></li><li><span>Your daily target</span><b>${t.kcal} kcal</b></li>
       <li><span>Protein / carbs / fat</span><b>${t.protein} / ${t.carbs} / ${t.fat} g</b></li></ul></div>
     <div class="card"><div class="card-head"><h3>About you</h3></div>${profileForm(S.profile, false)}</div>
+    <div class="card"><div class="card-head"><h3>Account</h3></div>${accountBody()}</div>
     <div class="card"><div class="card-head"><h3>Your data</h3></div>
-      <p class="muted">Everything is stored only in this browser on this device. Export a backup to move it to another phone or computer.</p>
+      <p class="muted">${cloud.user ? 'Your data is saved to your account and on this device.' : 'Everything is stored only in this browser on this device.'} You can also export a backup file.</p>
       <div class="row wrap"><button class="btn" data-action="export">Export backup</button><label class="btn filebtn">Import backup<input type="file" accept="application/json,.json" data-change="import" hidden></label><button class="btn danger" data-action="reset">Erase everything</button></div></div>
     </div>`;
 };
@@ -660,7 +675,8 @@ const actions = {
     return false;
   },
   reset: () => {
-    if (!confirm('Erase your profile, plan and all logged data from this device? This cannot be undone.')) return false;
+    if (!confirm(`Erase your profile, plan and all logged data from this device${cloud.user ? ' and from your account' : ''}? This cannot be undone.`)) return false;
+    cloudErase();
     S = Object.assign({}, DEFAULTS, { workouts: [], weights: [], mealSwaps: {}, foodLog: {}, water: {} });
     stopRest(); location.hash = '';
   },
@@ -760,7 +776,7 @@ view.addEventListener('submit', ev => {
     const n = k => clamp(Math.round(parseFloat(f[k].value) || 0), 0, 5000);
     if (!f.name.value.trim() || !f.kcal.value) return toast('Add a name and calories.');
     (S.foodLog[mealDate()] ||= []).push({ id: uid(), name: f.name.value.trim(), kcal: n('kcal'), p: n('p'), c: n('c'), f: n('f') });
-  }
+  } else return; // other forms are handled in food.js / cloud.js
   save(); render();
 });
 
@@ -787,4 +803,4 @@ function render() {
 window.addEventListener('hashchange', render);
 let resizeTimer;
 window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawCharts, 150); });
-render();
+// First render happens in cloud.js once every script has loaded.

@@ -291,3 +291,23 @@ input.reps { width: 76px; min-height: 38px; text-align: center; }
 .weighform input { flex: 1 1 130px; }
 .weighform .btn { flex: 1 1 100%; }
 @media (min-width: 480px) { .weighform .btn { flex: 0 0 auto; } }
+
+/* food search */
+.foodform .row { align-items: stretch; }
+.foodform .row input { flex: 1; }
+.results { max-height: 340px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; }
+ul.results > li { padding: 0; }
+.result { appearance: none; width: 100%; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; min-height: 52px; }
+.result:hover { background: var(--surface-2); }
+.result small { display: block; }
+.result > span:last-child { font-size: 1.3rem; color: var(--accent); }
+.foodsel { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--border); }
+.preview { display: flex; flex-direction: column; justify-content: center; background: var(--surface-2); border-radius: 10px; padding: 6px 12px; min-height: 46px; font-size: .86rem; }
+.preview b { font-size: 1.05rem; }
+.manual { margin-top: 4px; }
+.manual .foodform { border-top: 0; padding-top: 8px; }
+.error.ok { color: var(--good); }
+.linkbtn { background: none; border: 0; color: var(--accent); align-self: flex-start; padding: 0; }
+#scanner { position: fixed; inset: 0; z-index: 60; background: #000; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; }
+#scanner video { width: 100%; max-width: 520px; border-radius: 14px; }
