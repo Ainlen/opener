@@ -1,4 +1,4 @@
--- Overleveled account storage. Run once in the Supabase SQL editor.
+-- Overlevel account storage. Run once in the Supabase SQL editor.
 create table if not exists public.user_data (
   user_id uuid primary key references auth.users (id) on delete cascade,
   data jsonb not null,

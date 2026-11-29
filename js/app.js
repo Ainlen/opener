@@ -1,5 +1,5 @@
 'use strict';
-/* Overleveled – all state lives in localStorage on this device. */
+/* Overlevel – all state lives in localStorage on this device. */
 
 const KEY = 'fitplan.v1';
 const DEFAULTS = { profile: null, plan: null, workouts: [], active: null, mealSwaps: {}, foodLog: {}, water: {}, weights: [] };
@@ -289,7 +289,7 @@ const views = {};
 
 function setupView() {
   return `<section class="setup">
-    <div class="hero"><img src="icon.svg" alt="" width="56" height="56"><h1>Overleveled</h1>
+    <div class="hero"><img src="icon.svg" alt="" width="56" height="56"><h1>Overlevel</h1>
     <p class="muted">Tell us about you and get a workout plan, calorie and macro targets, and daily meal ideas. Everything is saved on this device.</p></div>
     ${cloud.on ? `<div class="card"><div class="card-head"><h3>Already have an account?</h3></div>${accountBody()}</div>` : ''}
     <div class="card">${profileForm({ units: 'metric' }, true)}</div>
@@ -640,7 +640,7 @@ const actions = {
   export: () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }));
-    a.download = `overleveled-backup-${today()}.json`;
+    a.download = `overlevel-backup-${today()}.json`;
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     return false;
   },
@@ -729,7 +729,7 @@ view.addEventListener('change', ev => {
       if (!confirm('Replace everything on this device with the backup?')) return;
       S = Object.assign({}, DEFAULTS, data);
       save(); render(); toast('Backup imported');
-    }).catch(() => toast('That file is not a Overleveled backup.'));
+    }).catch(() => toast('That file is not a Overlevel backup.'));
     return;
   } else return;
   save(); render();
