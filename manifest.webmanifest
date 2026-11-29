@@ -1,6 +1,6 @@
 {
-  "name": "FitPlan",
-  "short_name": "FitPlan",
+  "name": "JH Gym",
+  "short_name": "JH Gym",
   "description": "Workout tracker with recommended training plans and meals.",
   "start_url": ".",
   "display": "standalone",

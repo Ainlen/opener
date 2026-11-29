@@ -1,4 +1,4 @@
-# FitPlan
+# JH Gym
 
 A mobile-friendly workout and meal tracker that runs entirely in the browser.
 
