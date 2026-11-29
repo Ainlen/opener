@@ -386,7 +386,7 @@ function sessionView() {
       const next = sug.w ? (sug.up ? `You hit every rep. Try ${toDisp(sug.w)} ${wUnit()} today.` : `Stay at ${toDisp(sug.w)} ${wUnit()} and beat your reps.`) : (sug.up ? 'Try adding a rep per set or slow the tempo.' : 'Match or beat last time.');
       hint = `<p class="hint">Last (${shortDate(sug.last.date)}): ${lastSets}. ${next}</p>`;
     }
-    const sets = en.sets.map((s, j) => `<div class="set ${s.done ? 'done' : ''}">
+    const sets = en.sets.map((s, j) => `<div class="set ${s.done ? 'done' : ''} ${ui.pop === `${i}-${j}` ? 'pop' : ''}">
         <span class="n">${j + 1}</span>
         <input type="number" inputmode="decimal" step="any" min="0" placeholder="${ex.equip === 'bw' ? 'BW' : wUnit()}" value="${toDisp(s.w)}" data-input="setW" data-e="${i}" data-s="${j}" aria-label="Set ${j + 1} weight in ${wUnit()}">
         <input type="number" inputmode="numeric" min="0" placeholder="${en.reps}" value="${s.r ?? ''}" data-input="setR" data-e="${i}" data-s="${j}" aria-label="Set ${j + 1} ${ex.timed ? 'seconds' : 'reps'}">
@@ -472,6 +472,7 @@ views.progress = () => {
     <div class="card"><div class="card-head"><h3>Personal bests</h3><span class="muted">Top 5 lifts</span></div>
       ${best.length ? `<ul class="plain">${best.slice(0, 5).map(([id, b]) => `<li><span>${esc(EX[id]?.name || id)}</span><span class="nowrap"><b>${toDisp(b.w)} ${wUnit()} × ${b.r}</b> <small class="muted">${shortDate(b.date)}</small></span></li>`).join('')}</ul>` : '<p class="muted">Log weighted sets and your best lifts will show up here.</p>'}</div>
     ${achievementsCard()}
+    ${bossLogCard()}
     <div class="card"><div class="card-head"><h3>History</h3></div>${history.length ? `<ul class="plain exlist">${fold(history, 4, 'workouts')}</ul>` : '<p class="muted">No workouts yet. Start one from the Train tab.</p>'}</div>
     </div>`;
 };
@@ -589,6 +590,7 @@ function tick() {
   const bar = $('#rest');
   if (!ui.restEnd) return;
   const left = (ui.restEnd - Date.now()) / 1000;
+  bar.classList.toggle('ending', left > 0 && left <= 5);
   if (left <= 0) {
     stopRest();
     try { navigator.vibrate?.([200, 100, 200]); } catch { /* not supported */ }
@@ -637,6 +639,7 @@ const actions = {
   toggleSet: d => {
     const en = S.active.entries[d.e], s = en.sets[d.s];
     s.done = !s.done;
+    ui.pop = s.done ? `${d.e}-${d.s}` : null;
     if (s.done) { if (s.r == null) s.r = lowRep(en.reps); startRest(en.rest || 60); } else stopRest();
   },
   addSet: d => { const sets = S.active.entries[d.e].sets, l = sets[sets.length - 1]; sets.push({ w: l?.w ?? null, r: null, done: false }); },
@@ -791,9 +794,10 @@ function render() {
   nav.querySelectorAll('a').forEach(a => { const on = a.dataset.tab === tab; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   view.innerHTML = views[tab]();
   document.body.classList.toggle('resting-ok', !!S.active);
-  if (tab !== lastTab) { window.scrollTo(0, 0); lastTab = tab; }
+  if (tab !== lastTab) { window.scrollTo(0, 0); lastTab = tab; view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter'); }
   drawCharts();
   gameAfterRender();
+  ui.pop = null;
 }
 
 window.addEventListener('hashchange', render);
