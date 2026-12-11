@@ -488,8 +488,10 @@ views.profile = () => {
     <div class="card"><div class="card-head"><h3>About you</h3><span class="muted small">${GOALS[S.profile.goal]} · ${S.profile.days} days a week</span></div>
       <details class="fold"><summary class="btn sm">Edit profile</summary>${profileForm(S.profile, false)}</details></div>
     <div class="card"><div class="card-head"><h3>Account</h3></div>${accountBody()}</div>
-    <div class="card"><div class="card-head"><h3>Sound effects</h3><button class="btn sm ${sfx.on ? 'primary' : ''}" data-action="toggleSound" aria-pressed="${sfx.on}">${sfx.on ? 'On' : 'Off'}</button></div>
-      <p class="muted small">Plays on taps, finished sets, XP, level-ups and boss hits. Your phone's silent switch also mutes it.</p></div>
+    <div class="card"><div class="card-head"><h3>Sound</h3></div>
+      <ul class="plain"><li><span>Background music<small class="muted block">Calm while you browse, faster during a workout</small></span><button class="btn sm ${music.on ? 'primary' : ''}" data-action="toggleMusic" aria-pressed="${music.on}">${music.on ? 'On' : 'Off'}</button></li>
+      <li><span>Sound effects<small class="muted block">Taps, sets, XP, level-ups and boss hits</small></span><button class="btn sm ${sfx.on ? 'primary' : ''}" data-action="toggleSound" aria-pressed="${sfx.on}">${sfx.on ? 'On' : 'Off'}</button></li></ul>
+      <p class="muted small">Your phone's silent switch also mutes both.</p></div>
     <div class="card"><div class="card-head"><h3>Your data</h3></div>
       <p class="muted">${cloud.user ? 'Your data is saved to your account and on this device.' : 'Everything is stored only in this browser on this device.'} You can also export a backup file.</p>
       <div class="row wrap"><button class="btn" data-action="export">Export backup</button><label class="btn filebtn">Import backup<input type="file" accept="application/json,.json" data-change="import" hidden></label><button class="btn danger" data-action="reset">Erase everything</button></div></div>
@@ -799,6 +801,7 @@ function render() {
   nav.querySelectorAll('a').forEach(a => { const on = a.dataset.tab === tab; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   view.innerHTML = views[tab]();
   document.body.classList.toggle('resting-ok', !!S.active);
+  music.setMode(S.active ? 'battle' : 'calm');
   if (tab !== lastTab) { window.scrollTo(0, 0); lastTab = tab; view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter'); }
   drawCharts();
   gameAfterRender();

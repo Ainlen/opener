@@ -95,6 +95,7 @@ const xpBar = g => `<div class="xp"><div class="xp-top"><span>LV. ${g.level}</sp
 function statusCard() {
   const g = game(), streak = dayStreak();
   return `<div class="card window status"><div class="window-title">Status ${kana('ステータス')}</div>
+    <button class="musicbtn ${music.on ? 'on' : ''}" data-action="toggleMusic" aria-pressed="${music.on}" aria-label="Background music ${music.on ? 'on' : 'off'}">♪</button>
     <div class="status-row"><div class="rank rank-${g.rank}" aria-label="Rank ${g.rank}"><span>${g.rank}</span></div>
       <div class="grow"><h2>${esc(S.profile.name || 'Player')}</h2><p class="muted small">Rank ${g.rank} · ${g.title}</p></div>
       <div class="streak ${streak ? 'lit' : ''}" title="Days in a row with at least 2 quest objectives done"><b>${streak}</b><span>day streak</span></div></div>
