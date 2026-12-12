@@ -9,6 +9,9 @@ const BOSSES = [
   ['🐍', 'Sea Serpent'], ['💀', 'Bone Knight'], ['🕷️', 'Widow Queen'], ['🦍', 'Titan Ape'], ['🐗', 'Razor Boar'], ['🦅', 'Storm Eagle'],
   ['🐊', 'Marsh Tyrant'], ['🦈', 'Abyss Shark'], ['🐙', 'Deep Kraken'], ['🦁', 'Sun Lion'], ['🐻', 'Avalanche Bear'], ['🦏', 'Siege Rhino'],
   ['👻', 'Hollow Wraith'], ['🧟', 'Grave Walker'], ['👺', 'Crimson Tengu'], ['🤖', 'Clockwork Sentinel'], ['🦖', 'Ancient Rex'], ['😈', 'Abyss Lord'],
+  ['🦑', 'Ink Leviathan'], ['🐲', 'Jade Wyrm'], ['🦬', 'Thunder Bison'], ['🐆', 'Phantom Panther'], ['🦉', 'Night Owl Sage'], ['🐸', 'Toxic Toad King'],
+  ['🦀', 'Iron Crab'], ['🐝', 'Hive Empress'], ['🦌', 'Spirit Stag'], ['🐘', 'War Mammoth'], ['👾', 'Void Glitch'], ['🧛', 'Blood Count'],
+  ['🧌', 'Bridge Troll'], ['🦚', 'Prism Peacock'], ['🔥', 'Inferno Core'], ['⚡', 'Storm Monarch'],
 ];
 const levelCost = level => 200 + 60 * (level - 1); // XP needed to go from level to level + 1
 const kana = text => `<span class="kana" lang="ja" aria-hidden="true">${text}</span>`; // decorative subtitle
@@ -139,7 +142,7 @@ function bossSeen(ws) {
 
 function bossCard() {
   const d = today(), ws = weekStart(d), [art, name] = bossFor(ws), hp = bossHp();
-  const dmg = Math.min(hp, setsByWeek()[ws] || 0), left = hp - dmg, dead = left <= 0;
+  const dmg = Math.min(hp, setsByWeek()[ws] || 0), left = hp - dmg, dead = left <= 0, rage = !dead && left / hp <= 0.25;
   const before = bossSeen(ws), prev = before == null ? dmg : Math.min(before, dmg), hit = dmg - prev;
   if (hit > 0) sfx.play(dead ? 'slain' : 'hit', 0.35); // lined up with the hit animation
   try { localStorage.setItem(BOSS_SEEN, JSON.stringify({ ws, dmg })); } catch { /* storage blocked: no animation memory */ }
@@ -147,9 +150,9 @@ function bossCard() {
     const date = addDays(ws, i), done = S.workouts.some(w => w.date === date), plan = S.plan.days.some(x => x.weekday === i);
     return `<div class="wd ${done ? 'done' : plan ? 'plan' : ''} ${date === d ? 'now' : ''}" title="${DAYS_LONG[i]}: ${done ? 'workout done' : plan ? 'workout planned' : 'rest'}"><span>${n[0]}</span><i>${done ? '✓' : ''}</i></div>`;
   }).join('');
-  return `<div class="card window boss ${dead ? 'defeated' : ''} ${hit > 0 ? (dead ? 'hit slain' : 'hit') : ''}"><div class="window-title">Weekly boss ${kana('ボス')}</div>
-    <div class="boss-row"><div class="boss-art" aria-hidden="true"><span class="sprite">${art}</span>${hit > 0 ? `<span class="dmg">-${hit}</span>` : ''}</div>
-      <div class="grow"><h3>${name}${dead ? ' · defeated' : ''}</h3>
+  return `<div class="card window boss ${dead ? 'defeated' : ''} ${rage ? 'enraged' : ''} ${hit > 0 ? (dead ? 'hit slain' : 'hit') : ''}"><div class="window-title">Weekly boss ${kana('ボス')}</div>
+    <div class="boss-row"><div class="boss-art" aria-hidden="true"><span class="sprite">${art}</span>${dead ? '<span class="ko">KO</span>' : ''}${hit > 0 ? `<span class="dmg">-${hit}</span>` : ''}</div>
+      <div class="grow"><h3>${name}${dead ? ' · defeated' : rage ? ' · enraged' : ''}</h3>
         <div class="hp"><div class="xp-top"><span>HP</span><span>${left} / ${hp}</span></div>
         <div class="track" role="progressbar" aria-label="Boss health" aria-valuemin="0" aria-valuemax="${hp}" aria-valuenow="${left}"><div class="fill" style="width:${((hp - prev) / hp) * 100}%" data-to="${(left / hp) * 100}"></div></div></div></div></div>
     <p class="${dead ? 'reward' : 'muted'} small">${dead ? `Boss defeated: +${XP.boss} XP earned. A new one appears on Monday.` : `Each set you finish this week is one hit. Defeat it for +${XP.boss} XP.`}</p>
